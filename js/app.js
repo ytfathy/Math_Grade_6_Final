@@ -15,6 +15,7 @@ const UNITS = [
   { id: 'co', name: 'Compare & Order Numbers', icon: '⚖️', color: '#e8558f' },
   // ---- Quarter 2 ----
   { id: 'm4', qr: 2, name: 'Module 4: Decimals & Whole Numbers', icon: '🧮', color: '#0f9d8a', video: 'assets/hands-on-video.mp4' },
+  { id: 'm5', qr: 2, name: 'Module 5: Ratios', icon: '🔗', color: '#d9480f' },
 ];
 const unitOf = id => UNITS.find(u => u.id === id);
 const qrOf = u => u.qr || 1;                                   // which quarter a unit belongs to
@@ -29,6 +30,7 @@ const raw = [];
 (window.Q_M4_MUL || []).forEach((q, _, a) => { q.id = 'MUL-' + q.n; q.src = 'Multiply Worksheet'; q.of = a.length; raw.push(q); });
 (window.Q_M4_DIV || []).forEach((q, _, a) => { q.id = 'DIV-' + q.n; q.src = 'Divide Worksheet'; q.of = a.length; raw.push(q); });
 (window.Q_M4_WORD || []).forEach((q, _, a) => { q.id = 'WORD-' + q.n; q.src = 'Word Problems Worksheet'; q.of = a.length; raw.push(q); });
+(window.Q_Q2_SKILLS || []).forEach((q, _, a) => { q.id = 'SK-' + q.n; q.src = 'Skill Practice (IXL ' + q.ixl + ')'; q.of = a.length; raw.push(q); });
 try { raw.push(...window.buildQuestions(window.DSL)); } catch (e) { console.error('Question generator failed', e); }
 const VALID_T = ['input', 'choice', 'sign', 'order', 'nlpick', 'graph', 'nlmiss'];
 function validate(q) {
