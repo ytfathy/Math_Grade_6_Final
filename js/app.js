@@ -71,7 +71,7 @@ window.__APP__ = { Q, INVALID, UNITS, lessonsOf, qsIn, unitsIn };
 /* ================= PERSISTENCE (this device only) ================= */
 const KEY = 'iee-g6-mathquest-v2';
 let canSave = true;
-function blank() { return { name: '', xp: 0, rec: {}, sessions: [], badges: {}, best: {}, created: Date.now() }; }
+function blank() { return { name: '', xp: 0, rec: {}, sessions: [], exams: [], badges: {}, best: {}, created: Date.now() }; }
 let ST = blank();
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') ST = Object.assign(blank(), s); } catch (e) { canSave = false; }
 function save() { if (!canSave) return; try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { canSave = false; } }
@@ -288,6 +288,16 @@ function quarterPage(n) {
 @media (max-width:960px){.qgrid{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:640px){.qgrid{gap:12px}.qcard{min-height:190px;padding:18px 16px}.qcard h3{font-size:21px}.qnum{font-size:70px}.qic{font-size:32px}.qhero h1,.soon h1{font-size:30px}}
 @media (max-width:380px){.qgrid{grid-template-columns:1fr}}
+.exb{padding:20px}.exq{margin:18px 0 6px;font-size:18px}
+.exu{border:1px solid #e6e2f5;border-radius:14px;margin:8px 0;padding:6px 14px 12px}.exu legend{font-weight:800;padding:0 6px}
+.exl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 16px}
+.exu label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;line-height:1.35}.exu input{width:18px;height:18px;margin-top:1px;flex:none;accent-color:#5b3fd6}
+.exrow{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:6px}.exrow label{display:flex;flex-direction:column;gap:4px;font-weight:700;flex:1 1 220px}
+.exrow input,.exrow select{padding:9px 11px;border:1px solid #d8d4ee;border-radius:10px;font:inherit;background:#fff}
+.exact{white-space:nowrap}.exact .btn{margin:2px}
+.opt.picked{outline:3px solid #5b3fd6;outline-offset:2px}
+.fb.saved{border:2px dashed #c9c3f0;background:#f7f5ff;border-radius:16px;padding:12px 16px}.fb.saved h4{margin:0 0 4px}
+.ya{margin-bottom:6px;color:#b3261e}
 `; document.head.appendChild(st); })();
 
 /* ================= HUB ================= */
@@ -307,7 +317,8 @@ function hub() {
       <div class="htile t2"><b ${all.accuracy === null ? '' : `data-count="${all.accuracy}" data-suf="%"`}>${all.accuracy === null ? '—' : all.accuracy + '%'}</b><small>Accuracy</small></div>
       <div class="htile t3"><small>XP earned</small><b data-count="${ST.xp}">${ST.xp}</b></div></div></section>
     <h2 class="sec">Choose your <span class="gt">quarter</span></h2>${quarterCards()}`;
-  h += `<div class="grid" style="margin-top:16px"><button class="ucard final alt" onclick="APP.report()"><div class="uh"><span class="ui">📊</span></div><h3>My Performance Report</h3><p>See accuracy by unit and lesson, what to practise next, and your badges.</p></button></div>
+  h += `<div class="grid" style="margin-top:16px"><button class="ucard final alt" onclick="APP.report()"><div class="uh"><span class="ui">📊</span></div><h3>My Performance Report</h3><p>See accuracy by unit and lesson, what to practise next, and your badges.</p></button>
+      <button class="ucard final" onclick="APP.exams()"><div class="uh"><span class="ui">📝</span></div><h3>Exams</h3><p>Build an exam from the lessons you choose, get its report, and redo the wrong questions.</p></button></div>
     <h2 class="sec">Your <span class="gt">badges</span></h2><div class="badges">${BADGES.map(b => `<div class="badge ${ST.badges[b.id] ? 'got' : ''}" title="${b.d}"><span>${b.icon}</span><b>${b.name}</b><small>${b.d}</small></div>`).join('')}</div>
     ${rulesHTML()}
     ${INVALID.length ? `<p class="warn">⚠️ ${INVALID.length} question(s) failed validation and are hidden: ${INVALID.map(x => x.id).join(', ')}</p>` : ''}
@@ -396,6 +407,7 @@ function play(kind, uid, li) {
   else if (kind === 'lesson') { const l = lessonsOf(uid)[li]; qs = l.qs.slice(); label = `${l.code} ${l.name}`; scope = 'l:' + l.code; }
   else if (kind === 'mixed') { const pool = li ? qsIn(li) : Q; qs = shuffle(pool).slice(0, uid || pool.length); label = (li ? `Quarter ${li} ` : '') + (uid ? `Mixed Challenge — ${uid}` : 'Mixed Challenge — Marathon'); scope = 'mix' + (li ? 'q' + li : '') + (uid || 'all'); }
   else if (kind === 'retry') { qs = shuffle(uid); label = 'Practise missed questions'; scope = 'retry'; }
+  else if (kind === 'exam') { qs = uid.qs; label = uid.label; scope = 'exam'; }
   if (!qs || !qs.length) { toast('Nothing to practise here yet 🎉'); return; }
   S = { kind, uid, scope, label, qs, i: 0, results: [], streak: 0, bestStreak: 0, xp: 0, newBadges: [], t0: Date.now(), done: false };
   renderQ();
@@ -404,8 +416,10 @@ function sessionCounts() {
   const correct = S.results.filter(r => r.ok).length, wrong = S.results.length - correct, total = S.qs.length;
   return { correct, wrong, attempted: S.results.length, unanswered: total - S.results.length, total, accuracy: pct(correct, S.results.length), completion: pct(S.results.length, total) };
 }
+const inExam = () => S && S.kind === 'exam' && !S.done;   // during an exam nothing reveals right/wrong
 function accHTML() {
   const c = sessionCounts(), a = c.accuracy;
+  if (inExam()) return `<div class="row"><span class="lg">📝 Exam</span><span class="legend"><span>✍️ <b>${c.attempted}</b> answered</span><span>⏳ <b>${c.unanswered}</b> left</span></span><span class="pct">Results at the end</span></div>`;
   const col = a === null ? ['#f1f3f9', '#5b6280'] : a >= 80 ? ['#e3f6ec', '#0b7a4b'] : a >= 50 ? ['#fff4d6', '#8a5a00'] : ['#fde8ea', '#b3261e'];
   return `<div class="row"><span class="lg">🎯 Accuracy</span><span class="legend"><span>✅ <b>${c.correct}</b> correct</span><span>❌ <b>${c.wrong}</b> incorrect</span><span>⏳ <b>${c.unanswered}</b> unanswered</span></span><span class="pct" style="background:${col[0]};color:${col[1]}">${accTxt(a)}</span></div>
   <div class="track" role="img" aria-label="${c.correct} correct, ${c.wrong} incorrect, ${c.unanswered} unanswered out of ${c.total}"><i class="g" style="width:${c.correct / c.total * 100}%"></i><i class="r" style="width:${c.wrong / c.total * 100}%"></i></div>`;
@@ -432,7 +446,7 @@ function exvOf(q) { return q.exv ? q.exv() : q.exvNL ? wrapNL(q.exvNL) : ''; }
 function setActs(q) {
   const needCheck = ['input', 'order', 'graph', 'nlmiss'].includes(q.t);
   $('#acts').innerHTML = (needCheck ? `<button class="btn" id="checkBtn" onclick="APP.check()">Check ✓</button>` : '') +
-    `<button class="btn ghost sm" id="hintBtn" onclick="APP.hint()">💡 Hint</button><span class="nextlock">Answer to unlock <b>Next</b> 🔒</span>`;
+    (inExam() ? '' : `<button class="btn ghost sm" id="hintBtn" onclick="APP.hint()">💡 Hint</button>`) + `<span class="nextlock">Answer to unlock <b>Next</b> 🔒</span>`;
 }
 function hint() { if (S.answered || S.hintShown) return; S.hintShown = true; $('#hintArea').innerHTML = `<div class="hintbox">💡 ${S.qs[S.i].hint}</div>`; $('#hintBtn').disabled = true; beep('tap'); if (malek) malek.help(); }
 const steps = arr => `<ol>${arr.map(x => `<li>${x}</li>`).join('')}</ol>`;
@@ -513,7 +527,7 @@ function check() {
 }
 function gradeParts(q) {
   const res = q.parts.map((p, k) => { const pp = parseNum($('#in' + k).value); return pp && Math.abs(pp.v - p.a) < 1e-9 ? pp : null; });
-  q.parts.forEach((p, k) => { const el = $('#in' + k); el.classList.add(res[k] ? 'ok' : 'no'); el.disabled = true; el.setAttribute('aria-invalid', !res[k]); });
+  q.parts.forEach((p, k) => { const el = $('#in' + k); el.disabled = true; if (inExam()) return; el.classList.add(res[k] ? 'ok' : 'no'); el.setAttribute('aria-invalid', !res[k]); });
   return res;
 }
 function grade() {
@@ -523,22 +537,24 @@ function grade() {
     if (ok && res.find(pp => pp && pp.frac && gcd(pp.n, pp.d) > 1)) note = `Tip: always simplify! Simplest form: ${q.parts.map(p => p.show || fmt(p.a)).join(', ')}`;
   } else if (q.t === 'choice' || q.t === 'sign' || q.t === 'nlpick') {
     ok = String(S.sel) === String(q.a); given = String(S.sel);
-    $$('#zone .opt').forEach(b => { b.disabled = true; if (b.dataset.v === String(q.a)) b.classList.add('ok'); else if (b.dataset.v === String(S.sel)) b.classList.add('no'); });
-    if (q.t === 'sign') $('#qm').classList.add(ok ? 'okf' : 'nof');
+    $$('#zone .opt').forEach(b => { b.disabled = true; if (inExam()) { if (b.dataset.v === String(S.sel)) b.classList.add('picked'); } else if (b.dataset.v === String(q.a)) b.classList.add('ok'); else if (b.dataset.v === String(S.sel)) b.classList.add('no'); });
+    if (q.t === 'sign' && !inExam()) $('#qm').classList.add(ok ? 'okf' : 'nof');
   } else if (q.t === 'order') {
     const vals = S.order.slots.map(i => q.tiles[i].v), want = q.tiles.map(t => t.v).sort((a, b) => q.dir === 'up' ? a - b : b - a);
     ok = vals.every((v, k) => v === want[k]); given = vals.join(', '); S.answered = true; drawOrder(q);
-    $$('.slots .tile').forEach((b, k) => b.classList.add(vals[k] === want[k] ? 'ok' : 'no'));
+    if (!inExam()) $$('.slots .tile').forEach((b, k) => b.classList.add(vals[k] === want[k] ? 'ok' : 'no'));
   } else if (q.t === 'graph') {
     let partsOk = true; if (q.parts) partsOk = gradeParts(q).every(Boolean);
     ok = S.graph.size === q.a.length && q.a.every(v => S.graph.has(v)) && partsOk; given = [...S.graph].join(', ');
-    S.answered = true; drawGraphPts(q, true);
+    S.answered = true; drawGraphPts(q, !inExam());
   }
   S.answered = true; S.results.push({ id: q.id, ok, given });
   const r = ST.rec[q.id] || { a: 0, c: 0, last: null };
   const wasWrong = r.last === false;
   r.a++; if (ok) r.c++; r.last = ok; r.ts = Date.now(); ST.rec[q.id] = r;
+  const exam = inExam();
   feedback(ok, q, note); save();
+  if (exam) return;   // badges would hint at right/wrong; they are checked when the exam finishes
   if (ok && wasWrong) award('comeback');
   checkBadges();
 }
@@ -552,6 +568,13 @@ function correctHTML(q) {
   if (q.t === 'nlpick') return `<div class="nlwrap" style="margin-top:6px">${NL({ ...NL5, points: [{ v: q.a, c: '#16a34a' }] })}</div>`;
 }
 function feedback(ok, q, note) {
+  const last = S.i === S.qs.length - 1, nextBtn = `<button class="btn" id="nextBtn" onclick="APP.next()">${last ? 'Finish & see results 🏁' : 'Next →'}</button>`;
+  if (inExam()) {   // exam: no colours, sounds, XP or answers until the end
+    const c = sessionCounts(); $('#acc').innerHTML = accHTML(); $('#pg').style.width = c.completion + '%'; $('#pgt').textContent = c.completion + '% complete'; $('.prog').setAttribute('aria-valuenow', c.completion);
+    $('#hintArea').innerHTML = ''; $('#fb').innerHTML = `<div class="fb saved"><h4>✍️ Answer saved</h4><p>You'll see your score and the corrections when you finish the exam.</p></div>`;
+    $('#acts').innerHTML = nextBtn; setTimeout(() => { const n = $('#nextBtn'); n && n.focus({ preventScroll: true }); }, 120);
+    return;
+  }
   const card = $('#card'), cb = $('#checkBtn'); card.classList.remove('enter'); void card.offsetWidth;
   if (ok) {
     S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak);
@@ -569,30 +592,39 @@ function feedback(ok, q, note) {
   $('#fb').innerHTML = ok
     ? `<div class="fb good"><h4>✅ Correct!</h4>${note ? `<div class="note">${note}</div>` : ''}<details><summary>See why it works</summary>${steps(q.ex)}${exv}</details></div>`
     : `<div class="fb bad"><h4>❌ Not quite — here's the fix</h4><div class="ca">Correct answer: ${correctHTML(q)}</div><div class="how">How to solve it:</div>${steps(q.ex)}${exv}</div>`;
-  const last = S.i === S.qs.length - 1;
-  $('#acts').innerHTML = `<button class="btn ${ok ? 'green' : ''}" id="nextBtn" onclick="APP.next()">${last ? 'Finish & see results 🏁' : 'Next →'}</button>`;
+  $('#acts').innerHTML = ok ? nextBtn.replace('class="btn"', 'class="btn green"') : nextBtn;
   setTimeout(() => { const n = $('#nextBtn'); n && n.focus({ preventScroll: true }); }, 120);   // no auto-scroll: the student scrolls to the feedback
 }
 function bump(pill, val, v) { const p = $(pill), x = $(val); if (!p || !x) return; x.textContent = v; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
 function floatXP(t, x, y) { if (reduce()) return; const d = document.createElement('div'); d.className = 'xpf'; d.textContent = t; d.style.left = (x - 40) + 'px'; d.style.top = (y - 10) + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1200); }
 function next() { if (!S || !S.answered) return; if (S.i >= S.qs.length - 1) return finish(); S.i++; renderQ(); }
 function leave() {
-  const c = sessionCounts();
-  if (!c.attempted) return S.kind === 'lesson' || S.kind.startsWith('unit') || S.kind === 'fixunit' ? unitPage(S.uid) : hub();
-  modal(`<h3>Leave this round?</h3><p>You've answered ${c.attempted} of ${c.total}. Your answers are already saved in your report, but this round's score will not be finished.</p>
-    <div class="mrow"><button class="btn ghost" data-act="stay">Keep playing</button><button class="btn" data-act="go">Leave round</button></div>`, a => { if (a === 'go') { const k = S.kind, u = S.uid; S = null; (k === 'lesson' || k.startsWith('unit') || k === 'fixunit') ? unitPage(u) : hub(); } });
+  const c = sessionCounts(), k = S.kind, u = S.uid;
+  const back = () => { S = null; k === 'exam' ? examsPage() : (k === 'lesson' || k.startsWith('unit') || k === 'fixunit') ? unitPage(u) : hub(); };
+  if (!c.attempted) return back();
+  modal(k === 'exam' ? `<h3>Leave this exam?</h3><p>You've answered ${c.attempted} of ${c.total}. The exam is only saved (with its report) when you finish it.</p>
+    <div class="mrow"><button class="btn ghost" data-act="stay">Continue exam</button><button class="btn" data-act="go">Leave exam</button></div>`
+    : `<h3>Leave this round?</h3><p>You've answered ${c.attempted} of ${c.total}. Your answers are already saved in your report, but this round's score will not be finished.</p>
+    <div class="mrow"><button class="btn ghost" data-act="stay">Keep playing</button><button class="btn" data-act="go">Leave round</button></div>`, a => { if (a === 'go') back(); });
 }
 
 /* ================= RESULTS ================= */
 function finish() {
-  const c = sessionCounts(), secs = Math.round((Date.now() - S.t0) / 1000), st = c.accuracy >= 90 ? 3 : c.accuracy >= 70 ? 2 : c.accuracy >= 50 ? 1 : 0;
+  const c = sessionCounts(), secs = Math.round((Date.now() - S.t0) / 1000);
   S.done = true;
   ST.sessions.unshift({ d: Date.now(), label: S.label, total: c.total, correct: c.correct, secs }); ST.sessions = ST.sessions.slice(0, 30);
   const b = ST.best[S.scope]; if (!b || c.accuracy > b) ST.best[S.scope] = c.accuracy;
+  if (S.kind === 'exam') { ST.exams = [{ id: S.t0, d: Date.now(), name: S.label, lessons: S.uid.lessons, res: S.results, secs }, ...(ST.exams || [])].slice(0, 50); checkBadges(); }
   save(); if (c.total >= 10 && c.correct === c.total) award('perfect');
+  results(secs);
+}
+// Results screen for the session in S (also used to reopen a saved exam, with replay = true).
+function results(secs, replay) {
+  const c = sessionCounts(), st = c.accuracy >= 90 ? 3 : c.accuracy >= 70 ? 2 : c.accuracy >= 50 ? 1 : 0, exam = S.kind === 'exam';
   // lesson breakdown
   const groups = new Map(); S.qs.forEach((q, i) => { const k = q.sk; if (!groups.has(k)) groups.set(k, { c: 0, n: 0, u: q.l }); const g = groups.get(k); g.n++; if (S.results[i] && S.results[i].ok) g.c++; });
   const missed = S.qs.filter((q, i) => S.results[i] && !S.results[i].ok);
+  const givenOf = q => (S.results.find(r => r.id === q.id) || {}).given;
   S.lastMissed = missed;
   let h = header();
   h += `<main><article class="card endc"><img class="rlogo" src="assets/logo.png" alt="International Education Egypt logo" width="110" height="110">
@@ -600,15 +632,17 @@ function finish() {
     <h1>${st === 3 ? 'Outstanding' : st >= 2 ? 'Great job' : st === 1 ? 'Good effort' : 'Keep practising'}, ${esc(ST.name)}!</h1><p class="sub">${esc(S.label)}</p>
     <div class="bigstars" aria-label="${st} of 3 stars">${[1, 2, 3].map(i => `<span style="color:${i <= st ? 'var(--gold)' : '#dfe3ef'}">★</span>`).join('')}</div>
     <div class="acc wide">${accHTML()}</div>
-    <div class="endstats"><div><b>${c.correct}/${c.total}</b>Score</div><div><b>${accTxt(c.accuracy)}</b>Accuracy</div><div><b>${c.completion}%</b>Completion</div><div><b>+${S.xp}</b>XP</div><div><b>🔥 ${S.bestStreak}</b>Best streak</div><div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b>Time</div></div>
+    <div class="endstats"><div><b>${c.correct}/${c.total}</b>Score</div><div><b>${accTxt(c.accuracy)}</b>Accuracy</div><div><b>${c.completion}%</b>Completion</div>${exam ? '' : `<div><b>+${S.xp}</b>XP</div><div><b>🔥 ${S.bestStreak}</b>Best streak</div>`}<div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b>Time</div></div>
     ${S.newBadges.length ? `<div class="newb">${S.newBadges.map(id => { const b = BADGES.find(x => x.id === id); return `<span>${b.icon} ${b.name}</span>`; }).join('')}</div>` : ''}
-    <div class="actions center">${missed.length ? `<button class="btn" onclick="APP.retryMissed()">🔁 Practise ${missed.length} missed</button>` : ''}
-      <button class="btn ghost" onclick="APP.again()">↻ Play again</button><button class="btn ghost" onclick="APP.report()">📊 My report</button><button class="btn green" onclick="APP.quarter(${CQ})">🗺️ Quarter ${CQ}</button></div>
+    <div class="actions center">${missed.length ? `<button class="btn" onclick="APP.retryMissed()">🔁 ${exam ? 'Redo' : 'Practise'} ${missed.length} ${exam ? 'wrong' : 'missed'}</button>` : ''}
+      ${exam ? `<button class="btn ghost" onclick="APP.examRetake(${S.t0})">↻ Retake exam</button><button class="btn ghost" onclick="APP.exams()">📝 My exams</button>`
+        : `<button class="btn ghost" onclick="APP.again()">↻ Play again</button>`}<button class="btn ghost" onclick="APP.report()">📊 My report</button><button class="btn green" onclick="APP.quarter(${CQ})">🗺️ Quarter ${CQ}</button></div>
     <h2 class="sec">Lesson breakdown</h2><div class="tw"><table class="bt"><thead><tr><th>Lesson</th><th>Correct</th><th>Accuracy</th></tr></thead><tbody>
     ${[...groups.entries()].map(([k, g]) => `<tr><td>${unitOf(g.u).icon} ${esc(k)}</td><td>${g.c}/${g.n}</td><td><div class="minibar"><i style="width:${pct(g.c, g.n)}%;background:${pct(g.c, g.n) >= 70 ? 'var(--ok)' : pct(g.c, g.n) >= 50 ? 'var(--gold)' : 'var(--bad)'}"></i></div>${pct(g.c, g.n)}%</td></tr>`).join('')}</tbody></table></div>
-    ${missed.length ? `<h2 class="sec">Review your mistakes</h2><div class="missed">${missed.map(q => `<details class="m"><summary><small>${srcChip(q)} · ${esc(q.sk)}</small><span>${stripTags(q.p).slice(0, 140)}</span></summary><div class="mbody"><div class="ca">Correct answer: ${correctHTML(q)}</div>${steps(q.ex)}</div></details>`).join('')}</div>` : ''}
+    ${missed.length ? `<h2 class="sec">Review your mistakes</h2><div class="missed">${missed.map(q => `<details class="m"><summary><small>${srcChip(q)} · ${esc(q.sk)}</small><span>${stripTags(q.p).slice(0, 140)}</span></summary><div class="mbody">${givenOf(q) ? `<div class="ya">Your answer: <b>${esc(givenOf(q))}</b></div>` : ''}<div class="ca">Correct answer: ${correctHTML(q)}</div>${steps(q.ex)}</div></details>`).join('')}</div>` : ''}
   </article></main>`;
   render(h);
+  if (replay) return;
   if (st >= 1) { beep('win'); for (let k = 0; k < 4; k++) setTimeout(() => confetti(innerWidth * (.2 + .2 * k), innerHeight * .3, 70, 1.2), k * 250); }
   if (malek) st >= 1 ? malek.lessonComplete() : malek.encourage();
 }
@@ -678,6 +712,55 @@ function pickMixed(n) {
     a => { if (a !== 'x') { lastPlay = ['mixed', +a || 0, n]; play('mixed', +a || 0, n); } });
 }
 
+/* ================= EXAMS (build from chosen lessons, saved on this device) ================= */
+function examsPage() {
+  S = null; if (!ST.name) return welcome();
+  const exams = ST.exams || [], quarters = [...new Set(UNITS.map(qrOf))];
+  const unitBox = u => `<fieldset class="exu"><legend><label><input type="checkbox" onchange="APP.exAll(this,'${u.id}')"> ${u.icon} ${esc(u.name)}</label></legend>
+    <div class="exl">${lessonsOf(u.id).map(l => `<label><input type="checkbox" name="exl" value="${u.id}|${l.code}" data-u="${u.id}"> <span><b>${l.code}</b> ${esc(l.name)} <small>(${l.qs.length})</small></span></label>`).join('')}</div></fieldset>`;
+  render(header() + `<main><button class="back" onclick="APP.home()">← Home</button>
+    <section class="uhero" style="--uc:#5b3fd6"><span class="ui big" aria-hidden="true">📝</span><div><span class="un">Exams</span><h1>Build an exam</h1>
+      <p>Tick the lessons, choose how many questions, then start. Answers are checked only at the end — then you get a report and can redo the wrong questions.</p></div></section>
+    <article class="card exb">
+      <div class="exrow"><label>Exam name<input id="exName" maxlength="60" placeholder="e.g. Decimals test 1"></label>
+        <label>Number of questions<select id="exN"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="50">50</option><option value="0">All questions in the chosen lessons</option></select></label></div>
+      ${quarters.map(n => `<h3 class="exq">Quarter ${n}</h3>${unitsIn(n).map(unitBox).join('')}`).join('')}
+      <div class="actions center"><button class="btn" onclick="APP.startExam()">▶ Start exam</button></div>
+    </article>
+    <h2 class="sec">My <span class="gt">exams</span></h2>
+    ${exams.length ? `<div class="tw"><table class="bt"><thead><tr><th>Date</th><th>Exam</th><th>Score</th><th>Accuracy</th><th></th></tr></thead><tbody>${exams.map(e => {
+      const wrong = e.res.filter(r => !r.ok).length, n = e.res.length;
+      return `<tr><td>${new Date(e.d).toLocaleDateString('en-GB')}</td><td>${esc(e.name)}<br><small class="muted">${e.lessons.map(x => x.split('|')[1]).join(', ')}</small></td><td>${n - wrong}/${n}</td><td>${pct(n - wrong, n)}%</td>
+        <td class="exact"><button class="btn sm ghost" onclick="APP.examReport(${e.id})">📄 Report</button>${wrong ? `<button class="btn sm" onclick="APP.examWrong(${e.id})">🔁 Redo ${wrong} wrong</button>` : ''}<button class="btn sm ghost" onclick="APP.examRetake(${e.id})">↻ Retake</button></td></tr>`;
+    }).join('')}</tbody></table></div>` : '<p class="muted">No exams yet. Build one above — it is saved on this device when you finish it.</p>'}
+  </main>`);
+}
+// Spread the questions evenly over the chosen lessons, then shuffle.
+function examQuestions(lessons, n) {
+  const lists = lessons.map(v => { const [u, code] = v.split('|'), l = lessonsOf(u).find(x => x.code === code); return l ? shuffle(l.qs) : []; });
+  const total = Math.min(n || Infinity, lists.reduce((s, l) => s + l.length, 0)), qs = [];
+  for (let k = 0; qs.length < total; k++) lists.forEach(l => { if (l[k] && qs.length < total) qs.push(l[k]); });
+  return shuffle(qs);
+}
+function startExam() {
+  const lessons = $$('input[name=exl]:checked').map(i => i.value);
+  if (!lessons.length) return toast('Tick at least one lesson for the exam ✏️');
+  const name = $('#exName').value.trim() || `Exam ${new Date().toLocaleDateString('en-GB')}`;
+  play('exam', { qs: examQuestions(lessons, +$('#exN').value), label: name, lessons });
+}
+const examById = id => (ST.exams || []).find(e => e.id === id);
+function examReport(id) {
+  const e = examById(id); if (!e) return examsPage();
+  const res = e.res.filter(r => byId[r.id]);   // skip questions that no longer exist
+  S = { kind: 'exam', uid: { lessons: e.lessons }, scope: 'exam', label: e.name, qs: res.map(r => byId[r.id]), results: res, i: 0, streak: 0, bestStreak: 0, xp: 0, newBadges: [], t0: e.id, done: true };
+  results(e.secs, true);
+}
+function examWrong(id) { const e = examById(id); if (e) play('retry', e.res.filter(r => !r.ok && byId[r.id]).map(r => byId[r.id])); }
+function examRetake(id) {
+  const e = examById(id); if (!e) return examsPage();
+  play('exam', { qs: shuffle(e.res.map(r => byId[r.id]).filter(Boolean)), label: e.name + ' (retake)', lessons: e.lessons });
+}
+
 /* ================= PUBLIC API (used by onclick) ================= */
 window.APP = {
   home: hub, unit: unitPage, report, pickMixed, check, hint, next, leave, moveTile, copyReport, resetAll,
@@ -693,6 +776,9 @@ window.APP = {
   teach: (uid, code) => { beep('tap'); teachPage(uid, code); },
   info: (uid, code) => { beep('tap'); infoPage(uid, code); },
   video: uid => { beep('tap'); videoPage(uid); },
+  exams: () => { beep('tap'); examsPage(); },
+  exAll: (cb, uid) => $$(`input[data-u="${uid}"]`).forEach(i => { i.checked = cb.checked; }),
+  startExam, examReport, examWrong, examRetake,
 };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && S && S.answered && !S.done && document.activeElement && !['BUTTON', 'INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) next(); });
 // Malek (IEE learning buddy): no welcome screen; he docks at once and greets with his lip-synced welcome.
