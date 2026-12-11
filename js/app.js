@@ -15,7 +15,7 @@ const UNITS = [
   { id: 'co', name: 'Compare & Order Numbers', icon: '⚖️', color: '#e8558f' },
   // ---- Quarter 2 ----
   { id: 'm4', qr: 2, name: 'Module 4: Decimals & Whole Numbers', icon: '🧮', color: '#0f9d8a', video: 'assets/hands-on-video.mp4' },
-  { id: 'm5', qr: 2, name: 'Module 5: Ratios', icon: '🔗', color: '#d9480f' },
+  { id: 'm5', qr: 2, name: 'Module 5: Ratios & Rates', icon: '🔗', color: '#d9480f', video: 'assets/ratios-and-rates.mp4' },
 ];
 const unitOf = id => UNITS.find(u => u.id === id);
 const qrOf = u => u.qr || 1;                                   // which quarter a unit belongs to
@@ -23,7 +23,7 @@ const unitsIn = n => UNITS.filter(u => qrOf(u) === n);
 const unitNo = u => unitsIn(qrOf(u)).indexOf(u) + 1;            // unit number inside its quarter
 
 /* ================= LOAD + VALIDATE QUESTION DATA ================= */
-const SRC_FILE = { 'Final Revision 6': 'Final_Revision_6.docx', 'Module 4 Worksheet': 'Module 4 Worksheet', 'Multiply Worksheet': 'Multiply Worksheet', 'Divide Worksheet': 'Divide Worksheet', 'Word Problems Worksheet': 'Word Problems Worksheet' };
+const SRC_FILE = { 'Final Revision 6': 'Final_Revision_6.docx', 'Module 4 Worksheet': 'Module 4 Worksheet', 'Multiply Worksheet': 'Multiply Worksheet', 'Divide Worksheet': 'Divide Worksheet', 'Word Problems Worksheet': 'Word Problems Worksheet', 'Ratios & Rates Study Guide': 'Grade 6 Ratios and Rates — IXL-Style Study Guide (PDF)' };
 const raw = [];
 (window.Q_FR6 || []).forEach(q => { q.id = 'R' + q.n; q.src = 'Final Revision 6'; q.of = 50; raw.push(q); });
 (window.Q_M4 || []).forEach(q => { q.id = 'M4-' + q.n; q.src = 'Module 4 Worksheet'; q.of = 100; raw.push(q); });
@@ -31,6 +31,7 @@ const raw = [];
 (window.Q_M4_DIV || []).forEach((q, _, a) => { q.id = 'DIV-' + q.n; q.src = 'Divide Worksheet'; q.of = a.length; raw.push(q); });
 (window.Q_M4_WORD || []).forEach((q, _, a) => { q.id = 'WORD-' + q.n; q.src = 'Word Problems Worksheet'; q.of = a.length; raw.push(q); });
 (window.Q_Q2_SKILLS || []).forEach((q, _, a) => { q.id = 'SK-' + q.n; q.src = 'Skill Practice (IXL ' + q.ixl + ')'; q.of = a.length; raw.push(q); });
+(window.Q_Q2_RATIOS || []).forEach((q, _, a) => { q.id = 'RR-' + q.n; q.src = 'Ratios & Rates Study Guide'; q.of = a.length; raw.push(q); });
 try { raw.push(...window.buildQuestions(window.DSL)); } catch (e) { console.error('Question generator failed', e); }
 const VALID_T = ['input', 'choice', 'sign', 'order', 'nlpick', 'graph', 'nlmiss'];
 function validate(q) {

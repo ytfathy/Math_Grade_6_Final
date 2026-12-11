@@ -420,6 +420,20 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 .tw-rep{font-family:ui-monospace,Consolas,monospace;font-size:20px}.tw-rep .ov{text-decoration:overline}
 @media (max-width:640px){.tw-card{padding:16px}.tw-card p,.tw-steps li{font-size:16px}.tw-mul,.tw-ld{font-size:20px}}
 
+/* Ratios & Rates: ratio tables, tape diagrams, stacked fractions, lesson media */
+.rtab{border-collapse:collapse;margin:10px 0;font:700 18px var(--fd);color:var(--navy);background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px #e4def9}
+.rtab th{background:var(--uc,var(--royal));color:#fff;padding:6px 18px}
+.rtab td{padding:6px 18px;text-align:center;border-top:1px solid #e4def9}
+.tapes{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.tape{display:flex;align-items:center;gap:3px}.tape .tl{min-width:110px;font:700 15px var(--fb);color:var(--navy)}
+.tape i{width:34px;height:28px;border-radius:6px;display:grid;place-items:center;font:800 14px var(--fd);font-style:normal;color:#fff}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 3px}
+.frac>span:first-child{border-bottom:2px solid currentColor;padding:0 4px}
+.prop{font:700 28px var(--fd);margin:10px 0}
+.tw-video{display:block;width:100%;max-height:70vh;border-radius:16px;background:#000}
+.tw-img{display:block;width:100%;height:auto;border-radius:16px}
+@media (max-width:640px){.tape .tl{min-width:80px}.tape i{width:24px}}
+
 /* ===== Infographic ===== */
 .btn.infob{background:linear-gradient(180deg,#c06cff,#8b3fe0);box-shadow:0 5px 0 #5b2196}
 .ig{background:#fff;border-radius:28px;box-shadow:var(--s3);overflow:hidden;margin-top:14px}
@@ -485,7 +499,9 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 <script src="data/q2_divide.js"></script>
 <script src="data/q2_word.js"></script>
 <script src="data/q2_skills.js"></script>
+<script src="data/q2_ratios.js"></script>
 <script src="data/teach.js"></script>
+<script src="data/teach_ratios.js"></script>
 <script src="data/infographic.js"></script>
 <script src="js/app.js"></script>
 </body>
