@@ -1,6 +1,6 @@
 /* "Teach me" explanations for Module 5 Ratios & Rates (lessons M5.1–M5.21 = IXL Grade 6 S.1–S.21),
    from "Grade 6 Ratios and Rates — Complete IXL-Style Study Guide". Each lesson also shows the
-   section video(s) and the Ratios & Rates infographic. Loaded after teach.js; adds to window.TEACH. */
+   unit-rate comic, the section video(s) and the Ratios & Rates infographic. Loaded after teach.js; adds to window.TEACH. */
 (function () {
 const step = (n, t) => `<li><span class="tw-n">${n}</span><div>${t}</div></li>`;
 const ex = (title, body) => `<section class="tw-card"><h3>${title}</h3>${body}</section>`;
@@ -14,7 +14,16 @@ const VIDEO_INTRO = 'assets/ratios-part-to-part.mp4';      // 20 s: part-to-part
 const VIDEO_ALL = 'assets/ratios-and-rates.mp4';           // 6 min: the whole Ratios & Rates section
 const INFOGRAPHIC = 'assets/ratios-and-rates-infographic.jpg';
 const video = (src, title) => ex('🎬 ' + title, `<video src="${src}" controls playsinline preload="metadata" class="tw-video"></video>`);
-const media = intro => (intro ? video(VIDEO_INTRO, 'Video: part-to-part ratio') : '') + video(VIDEO_ALL, 'Video: Ratios &amp; Rates') +
+// 5-page comic "Shrink Any Rate Down to One"; alt text carries the story for screen readers
+const COMIC = [
+  'Maya’s red car goes 600 meters in 3 minutes and Leo’s blue car goes 720 meters in 4 minutes. They ask how to compare two rates fairly when the times are different.',
+  'Maya writes the rates as 600:3 and 720:4, but 3 minutes and 4 minutes do not line up. Leo asks what single number every bottom time can shrink down to. Maya says: down to 1?',
+  'Divide each rate by its own bottom number: 600 ÷ 3 = 200 meters per 1 minute and 720 ÷ 4 = 180 meters per 1 minute. 200 beats 180.',
+  'With unit rates the red car is faster. Multiply the unit rate by any time to find the distance: 200 × 5 = 1,000 meters in 5 minutes, and the blue car goes 900 meters.',
+  'Deal A is $12 for 3 drinks, which is $4 per drink. Deal B is $15 for 5 drinks, which is $3 per drink, so Deal B is cheaper. Reduce to 1 unit, then compare.',
+];
+const comic = ex('📚 Comic: Shrink Any Rate Down to One', COMIC.map((alt, i) => `<a class="tw-page" href="assets/unit-rate-comic-${i + 1}.jpg" target="_blank" rel="noopener"><img src="assets/unit-rate-comic-${i + 1}.jpg" width="1400" height="788" alt="Comic page ${i + 1} of ${COMIC.length}: ${alt}" class="tw-img" loading="lazy"></a>`).join('') + '<p><small>Tap a page to open it full size.</small></p>');
+const media = intro => comic + (intro ? video(VIDEO_INTRO, 'Video: part-to-part ratio') : '') + video(VIDEO_ALL, 'Video: Ratios &amp; Rates') +
   ex('🎨 Infographic: Ratios &amp; Rates', `<a href="${INFOGRAPHIC}" target="_blank" rel="noopener"><img src="${INFOGRAPHIC}" alt="Infographic: Grade 6 Ratios and Rates — writing ratios, equivalent ratio tables, tape diagrams, unit rates, speed = distance ÷ time, and graphing ratio relationships" class="tw-img" loading="lazy"></a><p><small>Tap the picture to open it full size.</small></p>`);
 
 const orderTip = `<p>⚠️ <b>Order matters:</b> the first thing named in the question comes first in the ratio. 4 red to 7 blue is <b>4:7</b>, but blue to red is <b>7:4</b>.</p>`;

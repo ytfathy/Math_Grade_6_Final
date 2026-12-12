@@ -72,7 +72,7 @@ window.__APP__ = { Q, INVALID, UNITS, lessonsOf, qsIn, unitsIn };
 /* ================= PERSISTENCE (this device only) ================= */
 const KEY = 'iee-g6-mathquest-v2';
 let canSave = true;
-function blank() { return { name: '', xp: 0, rec: {}, sessions: [], exams: [], badges: {}, best: {}, created: Date.now() }; }
+function blank() { return { name: '', xp: 0, rec: {}, sessions: [], exams: [], rounds: [], open: [], badges: {}, best: {}, created: Date.now() }; }
 let ST = blank();
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') ST = Object.assign(blank(), s); } catch (e) { canSave = false; }
 function save() { if (!canSave) return; try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { canSave = false; } }
@@ -295,7 +295,9 @@ function quarterPage(n) {
 .exu label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;line-height:1.35}.exu input{width:18px;height:18px;margin-top:1px;flex:none;accent-color:#5b3fd6}
 .exrow{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:6px}.exrow label{display:flex;flex-direction:column;gap:4px;font-weight:700;flex:1 1 220px}
 .exrow input,.exrow select{padding:9px 11px;border:1px solid #d8d4ee;border-radius:10px;font:inherit;background:#fff}
-.exact{white-space:nowrap}.exact .btn{margin:2px}
+.otests{display:flex;flex-direction:column;gap:10px}.otest{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:#fff;border-radius:18px;padding:12px 16px;box-shadow:var(--shadow);border-left:6px solid var(--gold)}
+.otest small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
+.exact{white-space:nowrap}td.exact{white-space:normal}.exact .btn{margin:2px}
 .opt.picked{outline:3px solid #5b3fd6;outline-offset:2px}
 .fb.saved{border:2px dashed #c9c3f0;background:#f7f5ff;border-radius:16px;padding:12px 16px}.fb.saved h4{margin:0 0 4px}
 .ya{margin-bottom:6px;color:#b3261e}
@@ -317,9 +319,10 @@ function hub() {
       <div class="htile t1"><b data-count="${all.completion || 0}" data-suf="%">${all.completion || 0}%</b><small>Complete</small></div>
       <div class="htile t2"><b ${all.accuracy === null ? '' : `data-count="${all.accuracy}" data-suf="%"`}>${all.accuracy === null ? '—' : all.accuracy + '%'}</b><small>Accuracy</small></div>
       <div class="htile t3"><small>XP earned</small><b data-count="${ST.xp}">${ST.xp}</b></div></div></section>
+    ${ST.open.length ? `<h2 class="sec">Continue your <span class="gt">test</span></h2>${openList(3)}<p><button class="linkbtn" onclick="APP.exams()">See all my tests →</button></p>` : ''}
     <h2 class="sec">Choose your <span class="gt">quarter</span></h2>${quarterCards()}`;
   h += `<div class="grid" style="margin-top:16px"><button class="ucard final alt" onclick="APP.report()"><div class="uh"><span class="ui">📊</span></div><h3>My Performance Report</h3><p>See accuracy by unit and lesson, what to practise next, and your badges.</p></button>
-      <button class="ucard final" onclick="APP.exams()"><div class="uh"><span class="ui">📝</span></div><h3>Exams</h3><p>Build an exam from the lessons you choose, get its report, and redo the wrong questions.</p></button></div>
+      <button class="ucard final" onclick="APP.exams()"><div class="uh"><span class="ui">📝</span></div><h3>My tests &amp; exams</h3><p>Continue a saved test, see the ones you solved, or build a new exam from the lessons you choose.</p></button></div>
     <h2 class="sec">Your <span class="gt">badges</span></h2><div class="badges">${BADGES.map(b => `<div class="badge ${ST.badges[b.id] ? 'got' : ''}" title="${b.d}"><span>${b.icon}</span><b>${b.name}</b><small>${b.d}</small></div>`).join('')}</div>
     ${rulesHTML()}
     ${INVALID.length ? `<p class="warn">⚠️ ${INVALID.length} question(s) failed validation and are hidden: ${INVALID.map(x => x.id).join(', ')}</p>` : ''}
@@ -400,7 +403,33 @@ function infoPage(uid, code) {
 }
 
 /* ================= SESSION ================= */
-function play(kind, uid, li) {
+// Unfinished tests live in ST.open (written on creation for exams, and after every answer), so closing the page never loses one.
+const elapsed = () => S.prior + Math.round((Date.now() - S.start) / 1000);
+function keep() {
+  if (!S.slot) { S.slot = { id: S.t0 }; ST.open = [S.slot, ...ST.open.sort((a, b) => b.d - a.d)].slice(0, 50); }
+  Object.assign(S.slot, { d: Date.now(), kind: S.kind, scope: S.scope, label: S.label, uid: S.kind === 'exam' ? { lessons: S.uid.lessons } : typeof S.uid === 'object' ? null : S.uid, li: S.li,
+    ids: S.qs.map(q => q.id), res: S.results, streak: S.streak, bestStreak: S.bestStreak, xp: S.xp, secs: elapsed() });
+}
+function resume(id) {
+  const o = ST.open.find(x => x.id === id); if (!o) return examsPage();
+  const qs = o.ids.map(x => byId[x]).filter(Boolean), results = o.res.filter(r => byId[r.id]);   // skip questions that no longer exist
+  if (!qs.length) { ST.open = ST.open.filter(x => x !== o); save(); toast('The questions of this test are no longer in the app'); return examsPage(); }
+  const li = o.kind === 'lesson' ? lessonsOf(o.uid).findIndex(l => 'l:' + l.code === o.scope) : o.li;   // lesson order may have changed
+  if (['lesson', 'unit', 'unit10', 'fixunit', 'mixed'].includes(o.kind)) lastPlay = [o.kind, o.uid, li];
+  S = { kind: o.kind, uid: o.uid, li, scope: o.scope, label: o.label, qs, i: results.length, results, streak: o.streak, bestStreak: o.bestStreak, xp: o.xp, newBadges: [], t0: o.id, start: Date.now(), prior: o.secs, slot: o, done: false };
+  results.length >= qs.length ? finish() : renderQ();
+}
+function dropTest(id) {
+  const o = ST.open.find(x => x.id === id); if (!o) return;
+  modal(`<h3>Delete this test?</h3><p><b>${esc(o.label)}</b> — ${o.res.length} of ${o.ids.length} answered. You won't be able to continue it.</p>
+    <div class="mrow"><button class="btn ghost" data-act="no">Keep it</button><button class="btn danger" data-act="yes">Delete</button></div>`, a => { if (a === 'yes') { ST.open = ST.open.filter(x => x !== o); save(); examsPage(); } });
+}
+function openList(max) {
+  return `<div class="otests">${ST.open.slice().sort((a, b) => b.d - a.d).slice(0, max).map(o => `<div class="otest"><div><b>${o.kind === 'exam' ? '📝' : '✏️'} ${esc(o.label)}</b>
+      <small>${new Date(o.d).toLocaleDateString('en-GB')} · ${o.res.length} of ${o.ids.length} answered</small></div>
+      <span class="exact"><button class="btn sm" onclick="APP.resume(${o.id})" aria-label="Continue ${esc(o.label)}">▶ Continue</button>${max ? '' : `<button class="btn sm ghost" onclick="APP.dropTest(${o.id})" aria-label="Delete ${esc(o.label)}">🗑️</button>`}</span></div>`).join('')}</div>`;
+}
+function play(kind, uid, li, fresh) {
   let qs, label, scope;
   if (kind === 'unit') { qs = Q.filter(q => q.l === uid); label = unitOf(uid).name; scope = 'u:' + uid; }
   else if (kind === 'unit10') { qs = shuffle(Q.filter(q => q.l === uid)).slice(0, 10); label = unitOf(uid).name + ' — Quick 10'; scope = 'u10:' + uid; }
@@ -409,8 +438,13 @@ function play(kind, uid, li) {
   else if (kind === 'mixed') { const pool = li ? qsIn(li) : Q; qs = shuffle(pool).slice(0, uid || pool.length); label = (li ? `Quarter ${li} ` : '') + (uid ? `Mixed Challenge — ${uid}` : 'Mixed Challenge — Marathon'); scope = 'mix' + (li ? 'q' + li : '') + (uid || 'all'); }
   else if (kind === 'retry') { qs = shuffle(uid); label = 'Practise missed questions'; scope = 'retry'; }
   else if (kind === 'exam') { qs = uid.qs; label = uid.label; scope = 'exam'; }
+  else if (kind === 'redo') { qs = uid.qs; label = uid.label; scope = 'retry'; }
   if (!qs || !qs.length) { toast('Nothing to practise here yet 🎉'); return; }
-  S = { kind, uid, scope, label, qs, i: 0, results: [], streak: 0, bestStreak: 0, xp: 0, newBadges: [], t0: Date.now(), done: false };
+  const old = !fresh && !['exam', 'retry'].includes(scope) && ST.open.filter(o => o.scope === scope).sort((a, b) => b.d - a.d)[0];
+  if (old) return modal(`<h3>Continue where you stopped?</h3><p><b>${esc(old.label)}</b> — you answered ${old.res.length} of ${old.ids.length}.</p>
+    <div class="mrow"><button class="btn" data-act="go">▶ Continue</button><button class="btn ghost" data-act="new">Start a new one</button></div>`, a => { if (a === 'go') resume(old.id); else if (a === 'new') play(kind, uid, li, true); });
+  S = { kind, uid, li, scope, label, qs, i: 0, results: [], streak: 0, bestStreak: 0, xp: 0, newBadges: [], t0: Date.now(), start: Date.now(), prior: 0, done: false };
+  if (kind === 'exam') { keep(); save(); }
   renderQ();
 }
 function sessionCounts() {
@@ -554,7 +588,7 @@ function grade() {
   const wasWrong = r.last === false;
   r.a++; if (ok) r.c++; r.last = ok; r.ts = Date.now(); ST.rec[q.id] = r;
   const exam = inExam();
-  feedback(ok, q, note); save();
+  feedback(ok, q, note); keep(); save();
   if (exam) return;   // badges would hint at right/wrong; they are checked when the exam finishes
   if (ok && wasWrong) award('comeback');
   checkBadges();
@@ -601,27 +635,27 @@ function floatXP(t, x, y) { if (reduce()) return; const d = document.createEleme
 function next() { if (!S || !S.answered) return; if (S.i >= S.qs.length - 1) return finish(); S.i++; renderQ(); }
 function leave() {
   const c = sessionCounts(), k = S.kind, u = S.uid;
-  const back = () => { S = null; k === 'exam' ? examsPage() : (k === 'lesson' || k.startsWith('unit') || k === 'fixunit') ? unitPage(u) : hub(); };
+  const back = () => { S = null; k === 'exam' || k === 'redo' ? examsPage() : (k === 'lesson' || k.startsWith('unit') || k === 'fixunit') ? unitPage(u) : hub(); };
   if (!c.attempted) return back();
-  modal(k === 'exam' ? `<h3>Leave this exam?</h3><p>You've answered ${c.attempted} of ${c.total}. The exam is only saved (with its report) when you finish it.</p>
-    <div class="mrow"><button class="btn ghost" data-act="stay">Continue exam</button><button class="btn" data-act="go">Leave exam</button></div>`
-    : `<h3>Leave this round?</h3><p>You've answered ${c.attempted} of ${c.total}. Your answers are already saved in your report, but this round's score will not be finished.</p>
-    <div class="mrow"><button class="btn ghost" data-act="stay">Keep playing</button><button class="btn" data-act="go">Leave round</button></div>`, a => { if (a === 'go') back(); });
+  modal(`<h3>Leave this ${k === 'exam' ? 'exam' : 'round'}?</h3><p>You've answered ${c.attempted} of ${c.total}. ${canSave ? 'It is saved on this device — continue it any time from <b>Exams → My tests</b>.' : 'This browser is blocking storage, so it will <b>not</b> be saved.'}</p>
+    <div class="mrow"><button class="btn ghost" data-act="stay">Keep going</button><button class="btn" data-act="go">Leave</button></div>`, a => { if (a === 'go') back(); });
 }
 
 /* ================= RESULTS ================= */
 function finish() {
-  const c = sessionCounts(), secs = Math.round((Date.now() - S.t0) / 1000);
-  S.done = true;
+  const c = sessionCounts(), secs = elapsed();
+  S.done = true; ST.open = ST.open.filter(o => o.id !== S.t0);
   ST.sessions.unshift({ d: Date.now(), label: S.label, total: c.total, correct: c.correct, secs }); ST.sessions = ST.sessions.slice(0, 30);
   const b = ST.best[S.scope]; if (!b || c.accuracy > b) ST.best[S.scope] = c.accuracy;
-  if (S.kind === 'exam') { ST.exams = [{ id: S.t0, d: Date.now(), name: S.label, lessons: S.uid.lessons, res: S.results, secs }, ...(ST.exams || [])].slice(0, 50); checkBadges(); }
+  const entry = { id: S.t0, d: Date.now(), name: S.label, res: S.results, secs };
+  if (S.kind === 'exam') { ST.exams = [{ ...entry, lessons: S.uid.lessons }, ...ST.exams].slice(0, 50); checkBadges(); }
+  else ST.rounds = [{ ...entry, round: true }, ...ST.rounds].slice(0, 50);
   save(); if (c.total >= 10 && c.correct === c.total) award('perfect');
   results(secs);
 }
 // Results screen for the session in S (also used to reopen a saved exam, with replay = true).
 function results(secs, replay) {
-  const c = sessionCounts(), st = c.accuracy >= 90 ? 3 : c.accuracy >= 70 ? 2 : c.accuracy >= 50 ? 1 : 0, exam = S.kind === 'exam';
+  const c = sessionCounts(), st = c.accuracy >= 90 ? 3 : c.accuracy >= 70 ? 2 : c.accuracy >= 50 ? 1 : 0, exam = S.kind === 'exam' || replay;
   // lesson breakdown
   const groups = new Map(); S.qs.forEach((q, i) => { const k = q.sk; if (!groups.has(k)) groups.set(k, { c: 0, n: 0, u: q.l }); const g = groups.get(k); g.n++; if (S.results[i] && S.results[i].ok) g.c++; });
   const missed = S.qs.filter((q, i) => S.results[i] && !S.results[i].ok);
@@ -636,7 +670,7 @@ function results(secs, replay) {
     <div class="endstats"><div><b>${c.correct}/${c.total}</b>Score</div><div><b>${accTxt(c.accuracy)}</b>Accuracy</div><div><b>${c.completion}%</b>Completion</div>${exam ? '' : `<div><b>+${S.xp}</b>XP</div><div><b>🔥 ${S.bestStreak}</b>Best streak</div>`}<div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b>Time</div></div>
     ${S.newBadges.length ? `<div class="newb">${S.newBadges.map(id => { const b = BADGES.find(x => x.id === id); return `<span>${b.icon} ${b.name}</span>`; }).join('')}</div>` : ''}
     <div class="actions center">${missed.length ? `<button class="btn" onclick="APP.retryMissed()">🔁 ${exam ? 'Redo' : 'Practise'} ${missed.length} ${exam ? 'wrong' : 'missed'}</button>` : ''}
-      ${exam ? `<button class="btn ghost" onclick="APP.examRetake(${S.t0})">↻ Retake exam</button><button class="btn ghost" onclick="APP.exams()">📝 My exams</button>`
+      ${exam ? `<button class="btn ghost" onclick="APP.examRetake(${S.t0})">↻ Retake</button><button class="btn ghost" onclick="APP.exams()">📝 My tests</button>`
         : `<button class="btn ghost" onclick="APP.again()">↻ Play again</button>`}<button class="btn ghost" onclick="APP.report()">📊 My report</button><button class="btn green" onclick="APP.quarter(${CQ})">🗺️ Quarter ${CQ}</button></div>
     <h2 class="sec">Lesson breakdown</h2><div class="tw"><table class="bt"><thead><tr><th>Lesson</th><th>Correct</th><th>Accuracy</th></tr></thead><tbody>
     ${[...groups.entries()].map(([k, g]) => `<tr><td>${unitOf(g.u).icon} ${esc(k)}</td><td>${g.c}/${g.n}</td><td><div class="minibar"><i style="width:${pct(g.c, g.n)}%;background:${pct(g.c, g.n) >= 70 ? 'var(--ok)' : pct(g.c, g.n) >= 50 ? 'var(--gold)' : 'var(--bad)'}"></i></div>${pct(g.c, g.n)}%</td></tr>`).join('')}</tbody></table></div>
@@ -700,7 +734,7 @@ function fallbackCopy(t) {
   setTimeout(() => { const ta = $('.copybox'); ta && ta.select(); }, 50);
 }
 function resetAll() {
-  modal(`<h3>Reset all progress?</h3><p>This deletes ${esc(ST.name)}'s answers, XP, badges and report on this device. It can't be undone.</p><div class="mrow"><button class="btn ghost" data-act="no">Cancel</button><button class="btn danger" data-act="yes">Yes, reset</button></div>`,
+  modal(`<h3>Reset all progress?</h3><p>This deletes ${esc(ST.name)}'s answers, saved tests, XP, badges and report on this device. It can't be undone.</p><div class="mrow"><button class="btn ghost" data-act="no">Cancel</button><button class="btn danger" data-act="yes">Yes, reset</button></div>`,
     a => { if (a === 'yes') { const n = ST.name; ST = blank(); ST.name = n; save(); toast('Progress reset'); hub(); } });
 }
 
@@ -716,24 +750,27 @@ function pickMixed(n) {
 /* ================= EXAMS (build from chosen lessons, saved on this device) ================= */
 function examsPage() {
   S = null; if (!ST.name) return welcome();
-  const exams = ST.exams || [], quarters = [...new Set(UNITS.map(qrOf))];
+  const exams = [...ST.exams, ...ST.rounds].sort((a, b) => b.d - a.d), quarters = [...new Set(UNITS.map(qrOf))];
   const unitBox = u => `<fieldset class="exu"><legend><label><input type="checkbox" onchange="APP.exAll(this,'${u.id}')"> ${u.icon} ${esc(u.name)}</label></legend>
     <div class="exl">${lessonsOf(u.id).map(l => `<label><input type="checkbox" name="exl" value="${u.id}|${l.code}" data-u="${u.id}"> <span><b>${l.code}</b> ${esc(l.name)} <small>(${l.qs.length})</small></span></label>`).join('')}</div></fieldset>`;
   render(header() + `<main><button class="back" onclick="APP.home()">← Home</button>
-    <section class="uhero" style="--uc:#5b3fd6"><span class="ui big" aria-hidden="true">📝</span><div><span class="un">Exams</span><h1>Build an exam</h1>
-      <p>Tick the lessons, choose how many questions, then start. Answers are checked only at the end — then you get a report and can redo the wrong questions.</p></div></section>
+    <section class="uhero" style="--uc:#5b3fd6"><span class="ui big" aria-hidden="true">📝</span><div><span class="un">Exams</span><h1>My tests &amp; exams</h1>
+      <p>Continue a saved test, or build a new exam: tick the lessons, choose how many questions, then start. Exam answers are checked only at the end — then you get a report and can redo the wrong questions.</p></div></section>
+    <h2 class="sec">My <span class="gt">tests</span></h2>
+    ${canSave ? '' : '<p class="warn">⚠️ This browser is blocking storage, so tests cannot be saved after the page closes.</p>'}
+    ${ST.open.length ? `<h3 class="exq">⏳ Not finished yet</h3>${openList()}` : ''}${exams.length ? '<h3 class="exq">✅ Finished</h3>' : ''}
+    ${exams.length ? `<div class="tw"><table class="bt"><thead><tr><th>Date</th><th>Test</th><th>Score</th><th>Accuracy</th><th></th></tr></thead><tbody>${exams.map(e => {
+      const wrong = e.res.filter(r => !r.ok).length, n = e.res.length;
+      return `<tr><td>${new Date(e.d).toLocaleDateString('en-GB')}</td><td>${esc(e.name)}<br><small class="muted">${e.round ? 'Practice' : e.lessons.map(x => x.split('|')[1]).join(', ')}</small></td><td>${n - wrong}/${n}</td><td>${pct(n - wrong, n)}%</td>
+        <td class="exact"><button class="btn sm ghost" onclick="APP.examReport(${e.id})">📄 Report</button>${wrong ? `<button class="btn sm" onclick="APP.examWrong(${e.id})">🔁 Redo ${wrong} wrong</button>` : ''}<button class="btn sm ghost" onclick="APP.examRetake(${e.id})">↻ Retake</button></td></tr>`;
+    }).join('')}</tbody></table></div>` : ST.open.length ? '' : '<p class="muted">No tests yet. Every test you start is saved on this device automatically.</p>'}
+    <h2 class="sec">Build a <span class="gt">new exam</span></h2>
     <article class="card exb">
       <div class="exrow"><label>Exam name<input id="exName" maxlength="60" placeholder="e.g. Decimals test 1"></label>
         <label>Number of questions<select id="exN"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="50">50</option><option value="0">All questions in the chosen lessons</option></select></label></div>
       ${quarters.map(n => `<h3 class="exq">Quarter ${n}</h3>${unitsIn(n).map(unitBox).join('')}`).join('')}
       <div class="actions center"><button class="btn" onclick="APP.startExam()">▶ Start exam</button></div>
     </article>
-    <h2 class="sec">My <span class="gt">exams</span></h2>
-    ${exams.length ? `<div class="tw"><table class="bt"><thead><tr><th>Date</th><th>Exam</th><th>Score</th><th>Accuracy</th><th></th></tr></thead><tbody>${exams.map(e => {
-      const wrong = e.res.filter(r => !r.ok).length, n = e.res.length;
-      return `<tr><td>${new Date(e.d).toLocaleDateString('en-GB')}</td><td>${esc(e.name)}<br><small class="muted">${e.lessons.map(x => x.split('|')[1]).join(', ')}</small></td><td>${n - wrong}/${n}</td><td>${pct(n - wrong, n)}%</td>
-        <td class="exact"><button class="btn sm ghost" onclick="APP.examReport(${e.id})">📄 Report</button>${wrong ? `<button class="btn sm" onclick="APP.examWrong(${e.id})">🔁 Redo ${wrong} wrong</button>` : ''}<button class="btn sm ghost" onclick="APP.examRetake(${e.id})">↻ Retake</button></td></tr>`;
-    }).join('')}</tbody></table></div>` : '<p class="muted">No exams yet. Build one above — it is saved on this device when you finish it.</p>'}
   </main>`);
 }
 // Spread the questions evenly over the chosen lessons, then shuffle.
@@ -749,7 +786,7 @@ function startExam() {
   const name = $('#exName').value.trim() || `Exam ${new Date().toLocaleDateString('en-GB')}`;
   play('exam', { qs: examQuestions(lessons, +$('#exN').value), label: name, lessons });
 }
-const examById = id => (ST.exams || []).find(e => e.id === id);
+const examById = id => [...ST.exams, ...ST.rounds].find(e => e.id === id);
 function examReport(id) {
   const e = examById(id); if (!e) return examsPage();
   const res = e.res.filter(r => byId[r.id]);   // skip questions that no longer exist
@@ -759,7 +796,7 @@ function examReport(id) {
 function examWrong(id) { const e = examById(id); if (e) play('retry', e.res.filter(r => !r.ok && byId[r.id]).map(r => byId[r.id])); }
 function examRetake(id) {
   const e = examById(id); if (!e) return examsPage();
-  play('exam', { qs: shuffle(e.res.map(r => byId[r.id]).filter(Boolean)), label: e.name + ' (retake)', lessons: e.lessons });
+  play(e.round ? 'redo' : 'exam', { qs: shuffle(e.res.map(r => byId[r.id]).filter(Boolean)), label: e.name.replace(/ \(retake\)$/, '') + ' (retake)', lessons: e.lessons });
 }
 
 /* ================= PUBLIC API (used by onclick) ================= */
@@ -779,7 +816,7 @@ window.APP = {
   video: uid => { beep('tap'); videoPage(uid); },
   exams: () => { beep('tap'); examsPage(); },
   exAll: (cb, uid) => $$(`input[data-u="${uid}"]`).forEach(i => { i.checked = cb.checked; }),
-  startExam, examReport, examWrong, examRetake,
+  resume, dropTest, startExam, examReport, examWrong, examRetake,
 };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && S && S.answered && !S.done && document.activeElement && !['BUTTON', 'INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) next(); });
 // Malek (IEE learning buddy): no welcome screen; he docks at once and greets with his lip-synced welcome.
