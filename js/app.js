@@ -15,7 +15,7 @@ const UNITS = [
   { id: 'co', name: 'Compare & Order Numbers', icon: '⚖️', color: '#e8558f' },
   // ---- Quarter 2 ----
   { id: 'm4', qr: 2, name: 'Module 4: Decimals & Whole Numbers', icon: '🧮', color: '#0f9d8a', video: 'assets/hands-on-video.mp4' },
-  { id: 'm5', qr: 2, name: 'Module 5: Ratios & Rates', icon: '🔗', color: '#d9480f', video: 'assets/ratios-and-rates.mp4' },
+  { id: 'm5', qr: 2, name: 'Module 5: Ratios & Rates', icon: '🔗', color: '#d9480f', video: 'assets/ratios-and-rates.mp4', board: 'lessons/m5-ratios-whiteboard.html' },
 ];
 const unitOf = id => UNITS.find(u => u.id === id);
 const qrOf = u => u.qr || 1;                                   // which quarter a unit belongs to
@@ -339,7 +339,7 @@ function unitPage(uid) {
       <p>${qs.length} questions · ${ls.length} lesson${ls.length > 1 ? 's' : ''} · Completion <b>${s.completion}%</b> · Accuracy <b>${accTxt(s.accuracy)}</b></p>
       <div class="uacts"><button class="btn" onclick="APP.play('unit','${uid}')">▶ Play whole unit (${qs.length})</button>
       ${qs.length > 10 ? `<button class="btn ghost" onclick="APP.play('unit10','${uid}')">⚡ Quick 10</button>` : ''}
-      ${u.video ? `<button class="btn ghost" onclick="APP.video('${uid}')">🎬 Hands-on Video</button>` : ''}
+      ${u.video || u.board ? `<button class="btn ghost" onclick="APP.video('${uid}')">${u.board ? '🎬 Videos' : '🎬 Hands-on Video'}</button>` : ''}
       ${s.mistakes ? `<button class="btn ghost warnb" onclick="APP.play('fixunit','${uid}')">🔁 Fix ${s.mistakes} mistake${s.mistakes > 1 ? 's' : ''}</button>` : ''}</div></div></section>
     <h2 class="sec">Lessons in this <span class="gt">unit</span></h2><div class="lessons">`;
   ls.forEach((l, i) => {
@@ -355,11 +355,12 @@ function unitPage(uid) {
 /* ================= HANDS-ON VIDEO ================= */
 function videoPage(uid) {
   S = null; const u = unitOf(uid);
-  if (!u || !u.video) return unitPage(uid);
+  if (!u || !(u.video || u.board)) return unitPage(uid);
   CQ = qrOf(u);
   render(header() + `<main><button class="back" onclick="APP.unit('${uid}')">← ${esc(u.name)}</button>
-    <section class="uhero" style="--uc:${u.color}"><span class="ui big" aria-hidden="true">🎬</span><div><span class="un">Hands-on Video</span><h1>${u.name}</h1></div></section>
-    <video src="${u.video}" controls playsinline style="display:block;width:100%;max-height:70vh;margin-top:16px;border-radius:20px;background:#000"></video>
+    <section class="uhero" style="--uc:${u.color}"><span class="ui big" aria-hidden="true">🎬</span><div><span class="un">${u.board ? 'Videos' : 'Hands-on Video'}</span><h1>${u.name}</h1></div></section>
+    ${u.board ? `<iframe src="${u.board}" title="${esc(u.name)} — whiteboard lesson" style="display:block;width:100%;height:min(900px,88vh);margin-top:16px;border:0;border-radius:20px;background:#fbfaf6"></iframe>` : ''}
+    ${u.video ? `<video src="${u.video}" controls playsinline style="display:block;width:100%;max-height:70vh;margin-top:16px;border-radius:20px;background:#000"></video>` : ''}
     <div class="actions center"><button class="btn" onclick="APP.unit('${uid}')">← Back to ${esc(u.name)}</button></div></main>`);
   scrollTo(0, 0);
 }

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ratios and Rates</title>
+<meta name="claude:search" content="An animated whiteboard lesson for Grade 6 math on ratios and rates. A teacher-style board writes keywords and draws tape diagrams, a ratio table, a coordinate graph, a double number line and a unit-price bar chart step by step, with Next, Previous and Redraw controls. It ends with a three-question understanding check. Also known as a math explainer or interactive lesson.">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand@5.3.0/index.css">
+<style>
+:root{--board:#fbfaf6;--grid:#e9e6dc;--ink:#1f2328;--blue:#1d5fd1;--red:#d23a2a;--green:#13854a;--orange:#e07b12;--muted:#6b6b6b;--panel:#ffffff;--line:#d9d5c7;--yellow:#e8b400;--kit:#1f1f1f;--hand:"Patrick Hand","Segoe Print","Comic Sans MS",cursive}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--board:#1d2422;--grid:#2a3330;--ink:#eef0ea;--blue:#7fb0ff;--red:#ff7a6b;--green:#5fd497;--orange:#ffab5c;--muted:#a8b0aa;--panel:#232b29;--line:#3a4542;--yellow:#ffd34d;--kit:#050505}}
+:root[data-theme="dark"]{--board:#1d2422;--grid:#2a3330;--ink:#eef0ea;--blue:#7fb0ff;--red:#ff7a6b;--green:#5fd497;--orange:#ffab5c;--muted:#a8b0aa;--panel:#232b29;--line:#3a4542;--yellow:#ffd34d;--kit:#050505}
+*{box-sizing:border-box}
+body{margin:0;background:var(--board);color:var(--ink);font-family:var(--hand);font-size:20px;line-height:1.35;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+.wrap{max-width:980px;margin:0 auto;padding:14px 16px 24px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+header h1{font-size:30px;margin:0;color:var(--blue)}
+header .n{color:var(--muted);font-size:18px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:14px;align-items:start;min-height:330px}
+@media (max-width:720px){.board{grid-template-columns:1fr}}
+.btitle{font-size:28px;margin:4px 0 8px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:6px}
+.btext{list-style:none;padding:0;margin:0}
+.btext li{font-size:23px;margin:6px 0;clip-path:inset(0 100% 0 0);animation:write 1.1s steps(28) forwards;animation-delay:var(--d)}
+.btext li b{color:var(--red);font-weight:400}
+svg{width:100%;height:auto;display:block;overflow:visible}
+svg text{font-family:var(--hand)}
+.d{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s ease forwards;animation-delay:var(--d);stroke-linecap:round;stroke-linejoin:round}
+.f{opacity:0;animation:fade .5s ease forwards;animation-delay:var(--d)}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:1}}@keyframes write{to{clip-path:inset(0 0 0 0)}}
+.say{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:12px;min-height:96px}
+.say p{margin:4px 0;font-size:21px}
+.say p::before{content:"🧑‍🏫 ";}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:12px}
+button{font-family:var(--hand);font-size:20px;border-radius:12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);padding:6px 14px;cursor:pointer;min-height:44px}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.dots button{width:14px;height:14px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:transparent}
+.dots button.on{background:var(--blue);border-color:var(--blue)}
+.dots button.done{background:var(--line)}
+.quiz{max-width:640px;margin:10px auto}
+.quiz h2{font-size:28px;margin:6px 0}
+.q{font-size:24px;margin:10px 0}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;font-size:22px;border-width:2px}
+.opts button.ok{border-color:var(--green);color:var(--green)}
+.opts button.no{border-color:var(--red);color:var(--red);text-decoration:line-through}
+.fb{margin-top:10px;font-size:21px}.fb.ok{color:var(--green)}.fb.no{color:var(--red)}
+.score{font-size:64px;color:var(--green);margin:6px 0}
+@media (prefers-reduced-motion:reduce){.d,.f,.btext li{animation-duration:.01s;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Module 5: Ratios &amp; Rates</h1><span class="n" id="count"></span></header>
+  <main id="stage" aria-live="polite"></main>
+  <div class="ctrl" id="ctrl">
+    <button id="prev" onclick="go(cur-1)">← Previous</button>
+    <button id="redo" onclick="go(cur)">↻ Redraw</button>
+    <button id="snd" onclick="toggleSound()" aria-pressed="true">🔊 Sound on</button>
+    <button id="next" class="main" onclick="go(cur+1)">Next →</button>
+  </div>
+  <div class="dots" id="dots" role="group" aria-label="Boards"></div>
+</div>
+<script>
+// ---------- tiny SVG drawing helpers (marker style); d = start time in seconds ----------
+const C = { ink: 'var(--ink)', blue: 'var(--blue)', red: 'var(--red)', green: 'var(--green)', orange: 'var(--orange)', yellow: 'var(--yellow)', muted: 'var(--muted)' };
+const R = (x, y, w, h, d, c = C.blue, fill) => (fill ? `<rect class="f" x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${fill}" fill-opacity=".35" style="--d:${d + .5}s"/>` : '') +
+  `<rect class="d" pathLength="1" x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="${c}" stroke-width="2.5" style="--d:${d}s"/>`;
+const L = (x1, y1, x2, y2, d, c = C.ink, w = 2.5, dash) => `<line class="${dash ? 'f' : 'd'}" pathLength="1" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ''} style="--d:${d}s"/>`;
+const P = (p, d, c = C.ink, w = 2.5) => `<path class="d" pathLength="1" d="${p}" fill="none" stroke="${c}" stroke-width="${w}" style="--d:${d}s"/>`;
+const T = (x, y, s, d, o = {}) => `<text class="f" x="${x}" y="${y}" fill="${o.c || C.ink}" font-size="${o.s || 18}" text-anchor="${o.a || 'middle'}" style="--d:${d}s">${s}</text>`;
+const Dot = (x, y, d, c = C.blue) => `<circle class="f" cx="${x}" cy="${y}" r="6" fill="${c}" style="--d:${d}s"/>`;
+const Arc = (x1, x2, y, d, label, c = C.red, below) => { const m = (x1 + x2) / 2, k = below ? 1 : -1;  // curved "×n" arrow
+  return P(`M${x1} ${y} Q${m} ${y + k * 26} ${x2} ${y}`, d, c, 2) + P(`M${x2 - 7} ${y + k * 6} L${x2} ${y} L${x2 - 9} ${y - k * 1}`, d + .7, c, 2) + T(m, y + k * 26 + (below ? 14 : -4), label, d + .5, { c, s: 17 }); };
+const boxes = (x, y, n, w, d, c, fill, label, step = .15) => { let s = ''; for (let i = 0; i < n; i++) s += R(x + i * w, y, w, 30, d + i * step, c, fill) + (label ? T(x + i * w + w / 2, y + 21, label, d + i * step + .3, { s: 16 }) : ''); return s; };
+const svg = (h, body) => `<svg viewBox="0 0 440 ${h}" role="img">${body}</svg>`;
+// Length in seconds of each recorded narration sentence (lessons/audio/b{board}-{sentence}.mp3, Windows "Zira" voice).
+const DUR = [[5.29,8.89,7.63,7.18],[4.37,6.87,7.54,7.03],[6.3,4.42,9.14,7.75],[3.54,5.8,10.7,12.59],[11.23,4.58,6.39,5.98],[8.01,4.51,8.99,7.02],[4.65,5,22.71,4.79],[5.11,8.01,10.4,7.62],[4.75,5.94,6.21,9.18]];
+let T0 = [];   // start time of each sentence on the current board
+const at = (i, off = 0) => (T0[i] ?? i * 2.6) + off;   // time of narration sentence i
+
+// ---------- the boards (content from the Module 5 study guide, lessons 5.1-5.5) ----------
+const BOARDS = [
+  { title: 'Same green or not?', text: ['<b>2</b> blue : <b>3</b> yellow', '×2 → 4 : 6 ✓ same green', '+1 → 3 : 4 ✗ a different green'],
+    say: ['You mix 2 cups of blue paint with 3 cups of yellow paint to make green.', 'Your friend uses 4 cups of blue and 6 cups of yellow — double each. Same green? Yes!', 'Another friend adds 1 more cup of each: 3 blue and 4 yellow. That green looks different.', 'Why? Ratios are about multiplying, never adding. Let\'s find out!'],
+    draw: () => svg(250,
+      boxes(20, 20, 2, 30, at(0), C.blue, C.blue) + boxes(90, 20, 3, 30, at(0, .4), C.yellow, C.yellow) + T(205, 42, '=', at(0, 1.2), { s: 26 }) + `<circle class="f" cx="245" cy="35" r="18" fill="#3c9a4a" style="--d:${at(0, 1.4)}s"/>` +
+      T(330, 42, '2 : 3', at(0, 1.6), { s: 22, c: C.red }) +
+      boxes(20, 90, 4, 30, at(1), C.blue, C.blue) + boxes(150, 90, 6, 30, at(1, .6), C.yellow, C.yellow) + `<circle class="f" cx="355" cy="105" r="18" fill="#3c9a4a" style="--d:${at(1, 1.6)}s"/>` + T(395, 112, '✓', at(1, 1.9), { s: 28, c: C.green }) +
+      boxes(20, 170, 3, 30, at(2), C.blue, C.blue) + boxes(120, 170, 4, 30, at(2, .5), C.yellow, C.yellow) + `<circle class="f" cx="275" cy="185" r="18" fill="#8fbf3a" style="--d:${at(2, 1.4)}s"/>` + T(315, 192, '✗', at(2, 1.7), { s: 28, c: C.red }) +
+      T(220, 240, 'ratio = multiply, not add', at(3), { c: C.red, s: 20 })) },
+
+  { title: 'What is a ratio? (5.1)', text: ['Ratio = a <b>multiplicative</b> comparison of two quantities', '"For every 4 black kittens, there are 6 orange kittens."', '<b>4 to 6</b> · <b>4:6</b> · <b>4/6</b>'],
+    say: ['A ratio compares two quantities by multiplication.', 'A litter has 4 black kittens and 6 orange kittens. Let\'s draw a tape diagram.', 'Ratio language starts with "For every": for every 4 black kittens, there are 6 orange kittens.', 'We can write it three ways: 4 to 6, 4:6, or 4/6.'],
+    draw: () => svg(230,
+      T(10, 60, 'Black', at(1), { a: 'start' }) + boxes(80, 40, 4, 34, at(1, .3), C.ink, 'var(--kit)') + T(240, 61, '4', at(1, 1.2), { s: 22, c: C.red }) +
+      T(10, 120, 'Orange', at(1, .8), { a: 'start' }) + boxes(80, 100, 6, 34, at(1, 1), C.orange, C.orange) + T(310, 121, '6', at(1, 2), { s: 22, c: C.red }) +
+      T(220, 175, 'For every 4 black, there are 6 orange', at(2), { s: 18 }) +
+      T(80, 215, '4 to 6', at(3), { s: 24, c: C.red }) + T(220, 215, '4 : 6', at(3, .5), { s: 24, c: C.red }) + T(350, 215, '4/6', at(3, 1), { s: 24, c: C.red })) },
+
+  { title: 'Part-to-part or part-to-whole? (5.1)', text: ['Part-to-part: black to orange = <b>4 : 6</b>', 'Part-to-whole: black to all = <b>4 : 10</b>', 'Order matters! <b>3/5 ≠ 5/3</b>'],
+    say: ['Black kittens to orange kittens compares one part to the other part: that is part-to-part.', 'Black kittens to ALL the kittens compares a part to the whole litter.', 'The whole is 4 + 6 = 10 kittens, so the ratio is 4 to 10, 4:10, or 4/10.', 'Order matters: the numbers follow the order of the words, so 3 to 5 is not the same as 5 to 3.'],
+    draw: () => svg(240,
+      boxes(40, 60, 4, 34, at(0), C.ink, 'var(--kit)') + boxes(176, 60, 6, 34, at(0, .6), C.orange, C.orange) +
+      P('M40 52 Q40 40 60 40 L150 40 Q176 40 176 52', at(0, 1.6), C.blue, 2) + T(108, 32, 'black = 4', at(0, 2), { c: C.blue }) +
+      P('M40 102 Q40 116 70 116 L350 116 Q380 116 380 102', at(1), C.green, 2) + T(210, 140, 'whole = 4 + 6 = 10', at(2), { c: C.green }) +
+      T(210, 180, 'black : all = 4 : 10', at(2, 1), { s: 22, c: C.red }) +
+      T(210, 225, '3/5 ≠ 5/3', at(3), { s: 26, c: C.red })) },
+
+  { title: 'Equivalent ratios in a table (5.2)', text: ['Equivalent ratios: <b>× or ÷ both terms</b> by the same nonzero number', '1 : 85 = 2 : 170 = 3 : 255'],
+    say: ['Equivalent ratios name the same comparison.', 'To make one, multiply or divide both terms by the same nonzero number.', 'A hotel costs $85 for 1 night. For 2 nights, multiply both terms by 2: $170.', 'Keep going and you build a ratio table: 3 nights $255, 4 nights $340, 5 nights $425.'],
+    draw: () => { const xs = [20, 130, 190, 250, 310, 370, 430]; let s = '';
+      s += L(20, 40, 430, 40, at(0)) + L(20, 90, 430, 90, at(0, .3)) + L(20, 140, 430, 140, at(0, .6)) + xs.map((x, i) => L(x, 40, x, 140, at(0, .8 + i * .08))).join('');
+      s += T(75, 72, 'Nights', at(1), { s: 18 }) + T(75, 122, 'Cost ($)', at(1, .2), { s: 18 });
+      [1, 2, 3, 4, 5].forEach((n, i) => { const t = i < 2 ? at(2, i * .8) : at(3, (i - 2) * .6); s += T(160 + i * 60, 72, n, t, { s: 22 }) + T(160 + i * 60, 122, 85 * n, t + .3, { s: 20, c: C.blue }); });
+      s += Arc(160, 220, 150, at(2, 1.6), '×2', C.red, true) + Arc(160, 220, 30, at(2, 1.6), '×2', C.red);
+      return svg(210, s); } },
+
+  { title: 'Ratios on a graph (5.2)', text: ['Each column → ordered pair <b>(x, y)</b>', '(1, 85) (2, 170) (3, 255) (4, 340) (5, 425)', 'Straight line through <b>(0, 0)</b>'],
+    say: ['Each column of the ratio table is an ordered pair (x, y): (1, 85), (2, 170), and so on.', 'Plot the points on the coordinate plane, in Quadrant I.', 'The points line up on a straight line that passes through the origin, (0, 0).', 'That straight line is the picture of equivalent ratios: $85 per night.'],
+    draw: () => { const X = n => 60 + n * 66, Y = v => 220 - v * .38; let s = '';
+      s += L(60, 220, 60, 20, at(0)) + L(60, 220, 420, 220, at(0, .4));
+      [0, 1, 2, 3, 4, 5].forEach(n => s += T(X(n), 240, n, at(0, .8)));
+      [100, 200, 300, 400, 500].forEach(v => s += L(55, Y(v), 420, Y(v), at(0, 1), 'var(--grid)', 1.5, '4 4') + T(50, Y(v) + 5, v, at(0, 1), { a: 'end', s: 15 }));
+      s += T(240, 262, 'Length of stay (nights)', at(0, 1.2), { s: 16, c: C.muted }) + T(14, 120, '$', at(0, 1.2), { s: 18, c: C.muted });
+      [1, 2, 3, 4, 5].forEach((n, i) => s += Dot(X(n), Y(85 * n), at(1, i * .35)) + T(X(n) - 8, Y(85 * n) - 12, `(${n}, ${85 * n})`, at(1, i * .35 + .2), { s: 14, c: C.blue }));
+      s += P(`M${X(0)} ${Y(0)} L${X(5.3)} ${Y(85 * 5.3)}`, at(2), C.green, 2.5) + Dot(X(0), Y(0), at(2, .1), C.red) + T(X(0) + 30, Y(0) - 8, '(0, 0)', at(2, .5), { c: C.red, s: 15 });
+      return svg(270, s); } },
+
+  { title: 'Compare ratios and rates (5.3)', text: ['Strategy 1: match a <b>common term</b>', 'Strategy 2: <b>double number line</b>', '3 sprints : 2 laps = 9 : 6'],
+    say: ['To compare two ratios or rates, scale them until they share a common term, or turn each into a unit rate.', 'Megan\'s coach requires 3 sprints for every 2 laps.', 'A double number line puts two parallel lines side by side, both starting at 0, so the two quantities stay lined up.', '2 laps go with 3 sprints, 4 laps with 6, and 6 laps with 9 sprints.'],
+    draw: () => { const X = i => 90 + i * 100; let s = '';
+      s += L(70, 70, 420, 70, at(2)) + L(70, 160, 420, 160, at(2, .2)) + T(40, 75, 'Laps', at(2, .4), { s: 18 }) + T(40, 165, 'Sprints', at(2, .5), { s: 18 });
+      [0, 1, 2, 3].forEach(i => { s += L(X(i), 62, X(i), 78, at(2, .6 + i * .1)) + L(X(i), 152, X(i), 168, at(2, .6 + i * .1)) + L(X(i), 82, X(i), 148, at(3, i * .5), 'var(--grid)', 1.5, '3 5');
+        s += T(X(i), 52, i * 2, i < 2 ? at(1, i * .4) : at(3, i * .5), { s: 22, c: C.blue }) + T(X(i), 192, i * 3, i < 2 ? at(1, i * .4 + .2) : at(3, i * .5 + .2), { s: 22, c: C.orange }); });
+      s += Arc(X(1), X(3), 30, at(3, 1.8), '×3') + Arc(X(1), X(3), 205, at(3, 1.8), '×3', C.red, true);
+      return svg(250, s); } },
+
+  { title: 'Unit rates and unit prices (5.4)', text: ['Unit rate = a/b <b>per 1 unit</b> (b ≠ 0)', 'Unit price = price ÷ size', 'Lowest unit price = <b>best deal</b>'],
+    say: ['A unit rate compares a quantity to 1 unit of another quantity.', 'Divide both terms by the second term to find the value for 1 unit.', 'Store A: $7.68 ÷ 32 oz = $0.24 per ounce. Store B: $9.12 ÷ 48 oz = $0.19. Store C: $14.08 ÷ 64 oz = $0.22.', 'The lowest unit price wins: Store B is the best deal.'],
+    draw: () => { const Y = v => 210 - v * 600; let s = L(50, 210, 420, 210, at(0)) + L(50, 210, 50, 20, at(0, .3));
+      [['A', '32 oz for $7.68', .24], ['B', '48 oz for $9.12', .19], ['C', '64 oz for $14.08', .22]].forEach(([n, sub, v], i) => {
+        const x = 80 + i * 115, t = at(2, i * .9);
+        s += R(x, Y(v), 80, 210 - Y(v), t, C.blue, 'var(--blue)') + T(x + 40, Y(v) - 8, `$${v.toFixed(2)}/oz`, t + .5, { s: 17, c: C.blue }) + T(x + 40, 232, `Store ${n}`, t, { s: 17 }) + T(x + 40, 250, sub, t + .2, { s: 13, c: C.muted }); });
+      s += R(189, Y(.19) - 4, 92, 214 - Y(.19), at(3), C.green) + T(235, Y(.19) - 30, 'best deal!', at(3, .6), { c: C.green, s: 20 });
+      return svg(260, s); } },
+
+  { title: 'Proportional reasoning (5.5)', text: ['1. Identify the ratio and the target', '2. Choose a model: tape · double number line · table', '3. <b>Scale</b> (× or ÷) or use the unit rate'],
+    say: ['Step 1: identify the given ratio and what you need to find.', 'A garden has 3 dahlias for every 5 sunflowers. How many dahlias go with 20 sunflowers?', 'Step 2: choose a model. In this tape diagram, the 5 sunflower boxes must make 20, so each box is 4.', 'Step 3: scale. The 3 dahlia boxes are 3 × 4 = 12 dahlias.'],
+    draw: () => svg(220,
+      T(10, 60, 'Sunflowers', at(1), { a: 'start', s: 17 }) + boxes(110, 40, 5, 50, at(1, .3), C.yellow, C.yellow) +
+      T(10, 140, 'Dahlias', at(1, .8), { a: 'start', s: 17 }) + boxes(110, 120, 3, 50, at(1, 1), C.red, C.red) +
+      P('M110 32 Q110 20 130 20 L340 20 Q360 20 360 32', at(1, 1.6), C.ink, 2) + T(235, 14, '20 sunflowers', at(1, 2), { s: 17 }) +
+      [0, 1, 2, 3, 4].map(i => T(135 + i * 50, 61, '4', at(2, .6 + i * .2), { s: 20, c: C.blue })).join('') +
+      [0, 1, 2].map(i => T(135 + i * 50, 141, '4', at(3, i * .25), { s: 20, c: C.blue })).join('') +
+      P('M110 158 Q110 170 130 170 L240 170 Q260 170 260 158', at(3, .8), C.ink, 2) + T(185, 196, '3 × 4 = 12 dahlias', at(3, 1.2), { s: 22, c: C.red })) },
+
+  { title: 'Watch out! + summary', text: ['✗ add: 2 : 3 → <b>4 : 5</b> (not equal)', '✓ multiply: 2 : 3 → <b>4 : 6</b> (equal)', 'Tools: tape · table · graph · double number line'],
+    say: ['Never add or subtract the same number to both terms of a ratio.', '2 : 3 is NOT equal to 4 : 5, because we added 2 to each term.', '2 : 3 IS equal to 4 : 6, because we multiplied both terms by 2.', 'Your four tools for ratio problems: tape diagrams, ratio tables, graphs, and double number lines.'],
+    draw: () => svg(240,
+      T(110, 50, '2 : 3', at(1), { s: 30 }) + T(200, 50, '+2', at(1, .4), { s: 20, c: C.red }) + T(290, 50, '4 : 5', at(1, .7), { s: 30 }) + L(260, 32, 330, 58, at(1, 1.2), C.red, 4) + L(330, 32, 260, 58, at(1, 1.4), C.red, 4) +
+      T(110, 115, '2 : 3', at(2), { s: 30 }) + T(200, 115, '×2', at(2, .4), { s: 20, c: C.green }) + T(290, 115, '4 : 6', at(2, .7), { s: 30 }) + P('M345 102 l8 10 l18 -22', at(2, 1.2), C.green, 4) +
+      boxes(20, 160, 3, 22, at(3), C.blue, C.blue) + T(53, 215, 'tape', at(3, .3), { s: 16 }) +
+      L(130, 160, 200, 160, at(3, .6)) + L(130, 175, 200, 175, at(3, .7)) + L(130, 190, 200, 190, at(3, .8)) + L(165, 160, 165, 190, at(3, .9)) + T(165, 215, 'table', at(3, 1), { s: 16 }) +
+      L(240, 192, 240, 158, at(3, 1.2)) + L(240, 192, 300, 192, at(3, 1.3)) + P('M240 192 L295 162', at(3, 1.5), C.green, 2) + T(270, 215, 'graph', at(3, 1.6), { s: 16 }) +
+      L(330, 165, 420, 165, at(3, 1.8)) + L(330, 188, 420, 188, at(3, 1.9)) + T(375, 215, 'double number line', at(3, 2), { s: 14 })) },
+];
+const QUIZ = [
+  { q: 'A litter has 4 black kittens and 6 orange kittens. What is the ratio of black kittens to ALL the kittens?', o: ['4 : 6', '4 : 10', '6 : 10', '10 : 4'], a: 1,
+    why: 'All the kittens = 4 + 6 = 10. Black comes first, the whole second: 4 : 10 (part-to-whole).', back: 2 },
+  { q: 'Which ratio is equivalent to 2 : 3?', o: ['4 : 5', '3 : 4', '4 : 6'], a: 2,
+    why: 'Multiply both terms by the same number: 2 × 2 : 3 × 2 = 4 : 6. Adding the same number (4 : 5 or 3 : 4) changes the ratio.', back: 8 },
+  { q: 'Pack A has 8 batteries for $12.00. Pack B has 12 batteries for $16.20. Which is the better deal?', o: ['Pack A', 'Pack B', 'They cost the same per battery'], a: 1,
+    why: 'Unit price = price ÷ number of batteries. Pack A: $12.00 ÷ 8 = $1.50. Pack B: $16.20 ÷ 12 = $1.35. The lower unit price, Pack B, is the better deal.', back: 6 },
+];
+
+// ---------- player ----------
+const N = BOARDS.length, $ = s => document.querySelector(s);
+let cur = 0, qi = 0, score = 0, seen = new Set();
+const stage = $('#stage');
+function dots() {
+  $('#dots').innerHTML = [...BOARDS.map((b, i) => [i, b.title]), [N, 'Check your understanding']].map(([i, t]) =>
+    `<button class="${i === cur ? 'on' : seen.has(i) ? 'done' : ''}" aria-label="${i + 1}: ${t}" ${i === cur ? 'aria-current="step"' : ''} onclick="go(${i})"></button>`).join('');
+}
+function go(i) {
+  stopVoice();
+  cur = Math.max(0, Math.min(N, i)); seen.add(cur);
+  $('#prev').disabled = cur === 0; $('#next').hidden = cur === N; $('#redo').hidden = cur === N; $('#snd').hidden = cur === N;
+  $('#count').textContent = cur < N ? `Board ${cur + 1} of ${N}` : 'Check your understanding';
+  if (cur === N) { qi = 0; score = 0; quiz(); } else {
+    const b = BOARDS[cur]; let t = .3; T0 = DUR[cur].map(d => { const s = t; t += d + .5; return s; });
+    stage.innerHTML = `<h2 class="btitle">${b.title}</h2><div class="board"><ul class="btext">${b.text.map((t, k) => `<li style="--d:${at(k, .2)}s">${t}</li>`).join('')}</ul><div>${b.draw()}</div></div>
+      <div class="say">${b.say.map((t, k) => `<p class="f" style="--d:${at(k)}s">${t}</p>`).join('')}</div>`;
+    if (sound) playBoard(cur);
+  }
+  dots(); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function quiz() {
+  if (qi >= QUIZ.length) {
+    stage.innerHTML = `<div class="quiz" style="text-align:center"><h2>You're done!</h2><div class="score">${score} / ${QUIZ.length}</div>
+      <p>${score === QUIZ.length ? 'Perfect! You really understand ratios and rates. 🌟' : score >= 2 ? 'Great work — review the board you missed and you\'ve got it! 💪' : 'Good start! Go through the boards again, then try once more. 🙂'}</p>
+      <div class="ctrl"><button onclick="go(0)">↺ Watch again</button><button class="main" onclick="qi=0;score=0;quiz()">Try the questions again</button></div></div>`;
+    return;
+  }
+  const x = QUIZ[qi];
+  stage.innerHTML = `<div class="quiz"><h2>Question ${qi + 1} of ${QUIZ.length}</h2><p class="q">${x.q}</p>
+    <div class="opts">${x.o.map((o, k) => `<button onclick="answer(${k}, this)">${String.fromCharCode(65 + k)}. ${o}</button>`).join('')}</div><div id="fb"></div></div>`;
+}
+function answer(k, btn) {
+  const x = QUIZ[qi], ok = k === x.a, all = document.querySelectorAll('.opts button');
+  all.forEach((b, i) => { b.disabled = true; if (i === x.a) b.classList.add('ok'); });
+  if (!ok) btn.classList.add('no'); else score++;
+  $('#fb').innerHTML = `<p class="fb ${ok ? 'ok' : 'no'}">${ok ? '✅ Correct! ' : '❌ Not quite. '}${x.why}</p>
+    <div class="ctrl">${ok ? '' : `<button onclick="go(${x.back})">↩ Back to "${BOARDS[x.back].title}"</button>`}<button class="main" onclick="qi++;quiz()">${qi < QUIZ.length - 1 ? 'Next question →' : 'See my score →'}</button></div>`;
+}
+// ---------- teacher's voice: recorded MP3 per sentence, started in step with the drawing ----------
+const voice = new Audio(); voice.preload = 'auto';
+let timers = [], sound = true;
+try { sound = localStorage.getItem('wb-sound') !== 'off'; } catch (e) {}
+function stopVoice() { timers.forEach(clearTimeout); timers = []; voice.pause(); }
+function playBoard(b) {
+  const say = k => { voice.src = `audio/b${b}-${k}.mp3`; voice.play().catch(() => { stopVoice(); sndLabel('🔊 Tap to hear the teacher'); }); };   // blocked until the first tap
+  say(0);   // first sentence starts inside the tap itself, which iPhone/iPad Safari require
+  T0.slice(1).forEach((s, k) => timers.push(setTimeout(() => say(k + 1), s * 1000)));
+}
+function sndLabel(t) { const b = $('#snd'); b.textContent = t || (sound ? '🔊 Sound on' : '🔇 Sound off'); b.setAttribute('aria-pressed', sound); }
+function toggleSound() {
+  const blocked = $('#snd').textContent.includes('Tap');
+  if (!blocked) sound = !sound;
+  try { localStorage.setItem('wb-sound', sound ? 'on' : 'off'); } catch (e) {}
+  sndLabel(); if (sound) go(cur); else stopVoice();
+}
+sndLabel();
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight' && cur < N) go(cur + 1); if (e.key === 'ArrowLeft' && cur > 0) go(cur - 1); });
+go(0);
+</script>
+</body>
+</html>
